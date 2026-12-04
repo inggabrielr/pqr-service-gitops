@@ -16,13 +16,16 @@ service:
 # Variables de entorno del contenedor. Quarkus las lee como propiedades (QUARKUS_LOG_LEVEL -> quarkus.log.level).
 env:
   QUARKUS_LOG_LEVEL: INFO
+  # run-java.sh (imagen UBI) usa este porcentaje del límite de memoria como heap máximo.
+  # 50 % deja espacio para la memoria fuera del heap (metaspace, JIT, hilos) y evita OOMKilled.
+  JAVA_MAX_MEM_RATIO: "50"
 
 resources:
   requests:
     cpu: 100m
-    memory: 128Mi
+    memory: 256Mi
   limits:
-    memory: 256Mi   # sin límite de CPU para evitar throttling; la memoria sí se limita
+    memory: 512Mi   # sin límite de CPU para evitar throttling; la memoria sí se limita
 
 # Sondas de salud expuestas por quarkus-smallrye-health.
 probes:

@@ -11,6 +11,6 @@ env:
 resources:
   requests:
     cpu: 200m
-    memory: 192Mi
-  limits:
     memory: 384Mi
+  limits:
+    memory: 768Mi
