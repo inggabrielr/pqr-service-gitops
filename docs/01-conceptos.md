@@ -112,6 +112,21 @@ helm install pqr-service charts/pqr-service -n pqr-dev --create-namespace -f env
 | `CreateNamespace=true` | Crea el namespace si no existe |
 | Finalizer | Al borrar la Application, borra lo que desplegó |
 
+### Dev y prod
+
+| | dev | prod |
+|---|---|---|
+| Application | `apps/pqr-service-dev.yaml` | `apps/pqr-service-prod.yaml` |
+| Namespace | `pqr-dev` | `pqr-prod` |
+| Override | `environments/dev/values.yaml` | `environments/prod/values.yaml` |
+| Quién cambia `image.tag` | El CI, en cada merge a `main` | Workflow de promoción con **aprobación manual** |
+| Sincronización | Automática | Automática |
+
+Prod también sincroniza automáticamente porque el control humano está **antes** del commit: una persona
+revisa el estado del servicio, el error budget y el momento del negocio, y solo entonces se cambia el tag
+de prod en Git. Si la aprobación estuviera en Argo CD (sincronización manual), Git y el clúster quedarían
+distintos (`OutOfSync`) y Git dejaría de ser la verdad.
+
 Argo CD usa Helm solo para generar los YAML y luego los aplica él mismo: `helm list` no muestra las releases de las Applications.
 
 ### Instalación de Argo CD como código

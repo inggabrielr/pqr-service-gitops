@@ -95,7 +95,10 @@ helm template pqr-service charts/pqr-service
 
 > `helm lint` solo valida; el YAML generado lo muestra `helm template`.
 
-## 4. Instalar Argo CD
+## 4. Instalar Argo CD — 🖐️ PASO MANUAL 1 de 2
+
+> [!IMPORTANT]
+> Se ejecuta **una sola vez por clúster**. Argo CD no puede instalarse a sí mismo.
 
 Confirmar el contexto (debe ser `colima`):
 
@@ -138,7 +141,11 @@ kubectl port-forward service/argocd-server -n argocd 8081:443
 Abrir `https://localhost:8081`, aceptar la advertencia del certificado autofirmado
 (**Avanzado → Continuar**) e iniciar sesión con `admin` y la contraseña.
 
-## 6. Desplegar pqr-service en dev
+## 6. Desplegar pqr-service en dev y prod — 🖐️ PASO MANUAL 2 de 2
+
+> [!IMPORTANT]
+> Se ejecuta **una sola vez por clúster**. Después de este paso, todo cambio se hace con commits en Git
+> y Argo CD lo aplica solo.
 
 > Argo CD lee **GitHub**, no los archivos locales: todo cambio debe estar en `main` antes de aplicarlo.
 
@@ -148,25 +155,29 @@ Confirmar que no hay commits sin subir (no debe mostrar nada):
 git log origin/main..main --oneline
 ```
 
-Entregar la Application a Argo CD (único `kubectl apply`; desde aquí Argo CD gestiona el despliegue):
+Entregar las dos Applications a Argo CD (único `kubectl apply`; desde aquí Argo CD gestiona el despliegue):
 
 ```bash
-kubectl apply -f apps/pqr-service-dev.yaml
+kubectl apply -f apps/
 ```
 
-Ver el estado; esperado `Synced` y `Healthy`:
+Ver el estado; esperado `Synced` y `Healthy` en `pqr-service-dev` y `pqr-service-prod`:
 
 ```bash
 kubectl get applications -n argocd
 ```
 
-Ver el pod creado por Argo CD:
+Ver los pods creados por Argo CD (dev: 1 réplica, prod: 2 réplicas):
 
 ```bash
 kubectl get pods -n pqr-dev
 ```
 
-En la interfaz, la tarjeta **pqr-service-dev** muestra el árbol Application → Service, Deployment → ReplicaSet → Pod.
+```bash
+kubectl get pods -n pqr-prod
+```
+
+En la interfaz, cada tarjeta muestra el árbol Application → Service, Deployment → ReplicaSet → Pod.
 
 ## 7. Consumir el servicio
 
@@ -194,7 +205,57 @@ curl http://localhost:8080/q/health/ready
 | 2 | `port-forward … pqr-service 8080:80` | Servicio |
 | 3 | `curl …` | Pruebas |
 
-## 8. Apagar al terminar
+Para probar prod, abrir el túnel a su Service en otro puerto (8090):
+
+```bash
+kubectl port-forward -n pqr-prod service/pqr-service 8090:80
+```
+
+```bash
+curl http://localhost:8090/pqr/PQR-1
+```
+
+> Un `port-forward` queda ligado al clúster donde se abrió: cambiar de contexto no lo redirige.
+> Cerrar los túneles con `Ctrl+C` antes de probar otro clúster.
+
+## 8. Verificar el ciclo GitOps
+
+**Commit → sincronización.** Cambiar `replicaCount` de 1 a 2 en `environments/dev/values.yaml` y subirlo:
+
+```bash
+git add environments/dev/values.yaml
+```
+
+```bash
+git commit -m "Escalar dev a 2 réplicas para probar la sincronización de Argo CD"
+```
+
+```bash
+git push
+```
+
+Argo CD revisa Git cada ~3 minutos (botón **Refresh** en la interfaz para forzarlo). Observar el segundo pod:
+
+```bash
+kubectl get pods -n pqr-dev -w
+```
+
+**Cambio manual → reversión (`selfHeal`).** Escalar a mano, contradiciendo Git:
+
+```bash
+kubectl scale deployment pqr-service -n pqr-dev --replicas=4
+```
+
+Argo CD detecta la diferencia y vuelve a lo que dice Git:
+
+```bash
+kubectl get pods -n pqr-dev -w
+```
+
+Restaurar `replicaCount: 1` en Git con un nuevo commit. La pestaña **History and rollback** de la Application
+muestra cada sincronización con el commit que la causó.
+
+## 9. Apagar al terminar
 
 Detener la máquina virtual y liberar memoria (el clúster y su contenido se conservan):
 

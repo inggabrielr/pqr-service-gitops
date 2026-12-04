@@ -7,6 +7,8 @@
 | P3 | `tail: #: No such file or directory` al pegar comandos | zsh no acepta comentarios `#` en comandos interactivos por defecto | `setopt interactivecomments` en `~/.zshrc`, o pegar comandos sin comentarios |
 | P4 | Advertencia "La conexión no es privada" en `https://localhost:8081` | Argo CD usa un certificado autofirmado | Esperado en local: **Avanzado → Continuar** |
 | P5 | Kubeconfig con token de DigitalOcean compartido por chat | El kubeconfig de DigitalOcean incluye un token de API de la cuenta | Revocar el token expuesto; acceso individual por integrante; `.gitignore` bloquea kubeconfigs |
+| P6 | El `curl` responde, pero desde el clúster equivocado | El `port-forward` abierto antes de cambiar de contexto sigue apuntando al clúster original | Cerrar los túneles (`Ctrl+C`) al cambiar de clúster, o usar otro puerto local |
+| P7 | No se conoce el usuario ni la contraseña de Argo CD en el clúster del equipo | Argo CD instalado por otro integrante | Usuario `admin` (sin `accounts` en `argocd-cm`); contraseña en `argocd-initial-admin-secret` o con el administrador |
 
 ## Diagnóstico general
 

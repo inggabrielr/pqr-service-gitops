@@ -95,23 +95,98 @@ Ver los namespaces existentes antes de crear los propios:
 kubectl get namespaces
 ```
 
-## 4. Desplegar
+Ver la arquitectura de los nodos (la imagen es `amd64`):
 
-Las Applications son las mismas que en local. Confirmar el contexto (debe ser `team5`):
+```bash
+kubectl get nodes -L kubernetes.io/arch
+```
+
+Ver las Applications existentes, para no repetir nombres:
+
+```bash
+kubectl get applications -n argocd
+```
+
+## 4. Desplegar — 🖐️ PASO MANUAL 2 de 2
+
+> [!IMPORTANT]
+> En este clúster **solo se ejecuta el paso manual 2**. El paso 1 (instalar Argo CD) ya lo hizo el equipo:
+> **no ejecutar `bootstrap/argocd/install.sh` aquí.**
+
+Las Applications son **las mismas** que en local; no se modifica ningún archivo. Confirmar el contexto (debe ser `team5`):
 
 ```bash
 kubectl config current-context
 ```
 
-Entregar la Application de dev al Argo CD del equipo:
+Entregar las Applications de dev y prod al Argo CD del equipo:
 
 ```bash
-kubectl apply -f apps/pqr-service-dev.yaml
+kubectl apply -f apps/
 ```
 
-> La contraseña de Argo CD del equipo la administra quien lo instaló.
+Ver el estado (`Synced` y `Healthy`):
+
+```bash
+kubectl get applications -n argocd pqr-service-dev pqr-service-prod
+```
+
+Ver los pods y en qué nodo quedó cada uno:
+
+```bash
+kubectl get pods -n pqr-dev -o wide
+```
+
+```bash
+kubectl get pods -n pqr-prod -o wide
+```
+
+## 5. Consumir el servicio
+
+Cerrar antes cualquier túnel abierto hacia el clúster local (`Ctrl+C`): un `port-forward` sigue ligado al
+clúster donde se abrió aunque se cambie de contexto.
+
+Túnel al servicio de dev en DigitalOcean:
+
+```bash
+kubectl port-forward -n pqr-dev service/pqr-service 8080:80
+```
+
+```bash
+curl http://localhost:8080/pqr/PQR-1
+```
+
+## 6. Interfaz de Argo CD del equipo
+
+Usuario: `admin` (no hay cuentas adicionales). Para confirmarlo, revisar si existen claves `accounts.<nombre>`
+o `admin.enabled: "false"` en la configuración:
+
+```bash
+kubectl get configmap argocd-cm -n argocd -o jsonpath='{.data}'; echo
+```
+
+Leer la contraseña inicial (si el Secret ya no existe o el login falla, la tiene quien administra Argo CD):
+
+```bash
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo
+```
+
+Túnel a la interfaz:
+
+```bash
+kubectl port-forward service/argocd-server -n argocd 8081:443
+```
+
+Abrir `https://localhost:8081`. Avisar al administrador del equipo antes de usar `admin`.
+
+## 7. Volver al clúster local
+
+```bash
+kubectl config use-context colima
+```
 
 ## Pendiente
 
 - Exponer el servicio sin túnel (Ingress o Service `LoadBalancer`).
 - Acceso individual por integrante en lugar de un kubeconfig compartido.
+- Usuarios individuales en Argo CD (`accounts` + RBAC) en lugar de compartir `admin`.
