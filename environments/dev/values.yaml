@@ -2,7 +2,7 @@
 # image.tag lo actualizará el CI de pqr-service en cada merge a main.
 
 image:
-  tag: "b27d34775ed52602fc2ff2294c1aac4dc8f06528"
+  tag: "e246dadd759be9b6f1c212d077b6ffd3a0325615"
 replicaCount: 2
 env:
   QUARKUS_LOG_LEVEL: DEBUG # más detalle para diagnosticar en dev
