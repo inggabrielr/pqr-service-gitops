@@ -31,9 +31,9 @@ grafana:
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
-    limits:
       memory: 256Mi
+    limits:
+      memory: 512Mi
 
 # Componentes del plano de control que no se pueden leer en k3s (local) ni en clústeres administrados
 # (DigitalOcean, GKE): el proveedor los oculta. Desactivarlos evita objetivos caídos y alertas falsas.
