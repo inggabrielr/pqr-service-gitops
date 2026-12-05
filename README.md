@@ -97,7 +97,6 @@ Instalar Argo CD (solo en clústeres donde no exista; **no en `team5`**):
 ./bootstrap/argocd/install.sh
 ```
 
-Entregar las Applications de dev y prod a Argo CD:
 
 ```bash
 kubectl apply -f apps/
@@ -152,3 +151,6 @@ Las Applications de `apps/` son las mismas en todos los clústeres.
 ## Seguridad
 
 Nunca subir kubeconfigs, tokens ni contraseñas a este repositorio. El `.gitignore` bloquea los kubeconfig más comunes.
+
+El CI de `pqr-service` escribe en este repositorio con una **deploy key** (*Settings → Deploy keys*),
+limitada a este repositorio y usada solo para actualizar `environments/dev/values.yaml`.
