@@ -1,0 +1,40 @@
+# Application de Argo CD: instala kube-prometheus-stack (Prometheus, Alertmanager, Grafana) en el namespace monitoring.
+# Componente de plataforma: afecta a todo el clúster. Se aplica una vez por clúster y, en clústeres compartidos,
+# con acuerdo del equipo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  finalizers:
+    # Al borrar esta Application, Argo CD borra también lo que instaló.
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  # Dos orígenes: el chart viene del repositorio oficial de charts y los valores vienen de este repositorio Git.
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.5.0                # versión fijada del chart (Prometheus Operator v0.95.2)
+      helm:
+        releaseName: monitoring
+        valueFiles:
+          - $values/monitoring/kube-prometheus-stack/values.yaml
+    - repoURL: https://github.com/inggabrielr/pqr-service-gitops.git
+      targetRevision: main
+      ref: values                           # alias: $values apunta a este repositorio
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # Las definiciones (CRD) de Prometheus Operator son muy grandes para el modo de aplicación por defecto;
+      # Server-Side Apply evita el error "metadata.annotations: Too long".
+      - ServerSideApply=true

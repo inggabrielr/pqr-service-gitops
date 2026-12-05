@@ -1,0 +1,47 @@
+# Configuración de kube-prometheus-stack (Prometheus, Alertmanager, Grafana), común a todos los clústeres.
+# Solo se declara lo que cambia frente a los valores por defecto del chart oficial.
+
+prometheus:
+  prometheusSpec:
+    # Por defecto, Prometheus solo lee los ServiceMonitor/PodMonitor/reglas que tengan la etiqueta de esta release.
+    # En false, lee los de cualquier namespace: así pqr-service declara su ServiceMonitor en su propio chart.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    # Datos de los últimos 7 días: suficiente para el laboratorio y limita el disco.
+    retention: 7d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+      limits:
+        memory: 1Gi
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+grafana:
+  # Contraseña del usuario admin: la genera el chart y queda en el Secret monitoring-grafana.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+# Componentes del plano de control que no se pueden leer en k3s (local) ni en clústeres administrados
+# (DigitalOcean, GKE): el proveedor los oculta. Desactivarlos evita objetivos caídos y alertas falsas.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
