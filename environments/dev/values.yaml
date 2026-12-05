@@ -3,6 +3,6 @@
 
 image:
   tag: "f667c2921021b7c0a151b0be9306075ec17814a7"
-replicaCount: 2
+replicaCount: 0
 env:
   QUARKUS_LOG_LEVEL: DEBUG # más detalle para diagnosticar en dev
