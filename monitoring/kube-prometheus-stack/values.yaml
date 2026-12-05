@@ -27,7 +27,13 @@ alertmanager:
         memory: 128Mi
 
 grafana:
-  # Contraseña del usuario admin: la genera el chart y queda en el Secret monitoring-grafana.
+  # Credenciales del usuario admin desde un Secret propio (grafana-admin), creado una vez por clúster fuera de Git.
+  # Sin esto, el chart genera una contraseña aleatoria en cada sincronización de Argo CD y Grafana se reinicia.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # Grafana carga muchos módulos al arrancar: con 256Mi terminaba en OOMKilled.
   resources:
     requests:
       cpu: 50m
