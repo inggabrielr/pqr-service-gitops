@@ -44,3 +44,11 @@ securityContext:
   allowPrivilegeEscalation: false
   capabilities:
     drop: ["ALL"]
+
+# Métricas para Prometheus (quarkus-micrometer-registry-prometheus).
+metrics:
+  path: /q/metrics
+  serviceMonitor:
+    # Se crea solo si además el clúster tiene Prometheus Operator.
+    enabled: true
+    interval: 15s   # cada cuánto Prometheus lee las métricas
