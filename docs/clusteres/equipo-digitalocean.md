@@ -1,6 +1,15 @@
-# 03 – Clúster del equipo (DigitalOcean)
+# Clúster del equipo (DigitalOcean)
 
-Clúster compartido para pruebas y entregas. **Argo CD ya está instalado: no se reinstala.**
+Clúster compartido para pruebas y entregas. **Argo CD ya está instalado por el equipo: no se reinstala.**
+
+## Qué componentes aplican en este clúster
+
+| Componente | En `team5` |
+|---|---|
+| [01 Argo CD](../componentes/01-argocd.md) | ❌ **No ejecutar `install.sh`**: ya existe y lo administra el equipo |
+| [02 pqr-service](../componentes/02-pqr-service.md) | ✅ Mismo paso manual que en local |
+| [03 Despliegue automático](../componentes/03-despliegue-automatico-dev.md) · [04 Promoción](../componentes/04-promocion-prod.md) | ✅ Ya funcionan: se configuran por repositorio, no por clúster |
+| [05 Monitoreo](../componentes/05-monitoreo.md) · [06](../componentes/06-dashboard-y-alertas-slo.md) · [07](../componentes/07-alertas-por-correo.md) | ⚠️ **Acordar antes con el equipo**: el monitoreo afecta a todo el clúster (CRD y un pod por nodo). Si el equipo ya tiene Prometheus Operator, no instalar 05: el `ServiceMonitor` de pqr-service se crea solo |
 
 ## Reglas
 
@@ -71,6 +80,8 @@ kubectl config use-context team5
 
 Volver al clúster local:
 
+Volver al clúster local para no aplicar algo aquí por error:
+
 ```bash
 kubectl config use-context colima
 ```
@@ -107,10 +118,10 @@ Ver las Applications existentes, para no repetir nombres:
 kubectl get applications -n argocd
 ```
 
-## 4. Desplegar — 🖐️ PASO MANUAL 2 de 2
+## 4. Desplegar pqr-service (componente 02)
 
 > [!IMPORTANT]
-> En este clúster **solo se ejecuta el paso manual 2**. El paso 1 (instalar Argo CD) ya lo hizo el equipo:
+> Paso manual del [componente 02](../componentes/02-pqr-service.md#pasos-manuales). El componente 01 (Argo CD) ya existe:
 > **no ejecutar `bootstrap/argocd/install.sh` aquí.**
 
 Las Applications son **las mismas** que en local; no se modifica ningún archivo. Confirmar el contexto (debe ser `team5`):
@@ -119,10 +130,16 @@ Las Applications son **las mismas** que en local; no se modifica ningún archivo
 kubectl config current-context
 ```
 
-Entregar las Applications de dev y prod al Argo CD del equipo:
+Entregar la Application de dev al Argo CD del equipo:
 
 ```bash
-kubectl apply -f apps/
+kubectl apply -f apps/pqr-service-dev.yaml
+```
+
+Entregar la de prod (solo si se usará prod en este clúster):
+
+```bash
+kubectl apply -f apps/pqr-service-prod.yaml
 ```
 
 Ver el estado (`Synced` y `Healthy`):
@@ -180,6 +197,8 @@ kubectl port-forward service/argocd-server -n argocd 8081:443
 Abrir `https://localhost:8081`. Avisar al administrador del equipo antes de usar `admin`.
 
 ## 7. Volver al clúster local
+
+Volver al clúster local para no aplicar algo aquí por error:
 
 ```bash
 kubectl config use-context colima

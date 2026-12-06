@@ -1,5 +1,6 @@
-# Configuración de kube-prometheus-stack (Prometheus, Alertmanager, Grafana), común a todos los clústeres.
+# Configuración BASE de kube-prometheus-stack (Prometheus, Alertmanager, Grafana), común a todos los clústeres.
 # Solo se declara lo que cambia frente a los valores por defecto del chart oficial.
+# No incluye envío de correo: eso está en values-correo.yaml y solo se usa con plataforma/monitoring-con-correo.yaml.
 
 prometheus:
   prometheusSpec:
@@ -18,36 +19,9 @@ prometheus:
         memory: 1Gi
 
 alertmanager:
-  # Configuración de envío de alertas. La contraseña SMTP NO está aquí: se lee del Secret alertmanager-smtp
-  # (creado a mano una vez por clúster) montado como archivo en el pod.
-  config:
-    global:
-      smtp_smarthost: smtp.gmail.com:587
-      smtp_from: ing.gabrielr@gmail.com
-      smtp_auth_username: ing.gabrielr@gmail.com
-      smtp_auth_password_file: /etc/alertmanager/secrets/alertmanager-smtp/password
-      smtp_require_tls: true
-    route:
-      receiver: "null"                     # por defecto, las alertas no se envían a ningún lado
-      group_by: [alertname, namespace]     # agrupa en un solo correo las alertas iguales del mismo ambiente
-      group_wait: 30s                      # espera 30 s para juntar alertas relacionadas antes del primer correo
-      group_interval: 5m                   # cambios en un grupo ya notificado: como máximo un correo cada 5 min
-      repeat_interval: 4h                  # si la alerta sigue activa, la recuerda cada 4 horas
-      routes:
-        # Solo las alertas de pqr-service (etiqueta servicio de las reglas de SLO) van al correo.
-        - receiver: correo-pqr
-          matchers:
-            - servicio = "pqr-service"
-    receivers:
-      - name: "null"
-      - name: correo-pqr
-        email_configs:
-          - to: ing.gabrielr@hotmail.com
-            send_resolved: true            # avisa también cuando el problema se resuelve
+  # Sin config propia: se usa la del chart, que recibe las alertas y las muestra en la interfaz de
+  # Alertmanager, pero no las envía a ningún destino. El envío por correo se agrega con values-correo.yaml.
   alertmanagerSpec:
-    # Monta el Secret alertmanager-smtp en /etc/alertmanager/secrets/alertmanager-smtp/
-    secrets:
-      - alertmanager-smtp
     resources:
       requests:
         cpu: 10m

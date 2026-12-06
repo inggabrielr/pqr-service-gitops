@@ -1,6 +1,6 @@
-# 01 – Conceptos
+# Conceptos
 
-Lo mínimo para entender este repositorio.
+Lo mínimo para entender este repositorio. Las instrucciones de instalación están en cada [componente](../README.md#componentes-instalar-solo-lo-que-se-necesita).
 
 ## Clústeres y ambientes
 
@@ -134,3 +134,74 @@ Argo CD usa Helm solo para generar los YAML y luego los aplica él mismo: `helm 
 El único paso imperativo es instalar Argo CD (*bootstrap*). Se reduce a un script versionado
 (`bootstrap/argocd/install.sh`) con la versión del chart fijada y su configuración en `values.yaml`.
 `helm upgrade --install` es idempotente: instala si no existe y actualiza si existe.
+
+### Qué vigila Argo CD y qué no
+
+| Archivos | ¿Argo CD los vigila? | Cómo llegan al clúster |
+|---|---|---|
+| `apps/`, `plataforma/` (Applications) | **No** | `kubectl apply` manual; un cambio requiere volver a aplicarlo |
+| `charts/`, `environments/`, `monitoring/` | **Sí**, a través de las Applications | Solos, con cada commit |
+| `bootstrap/argocd/` | No | `install.sh` manual |
+
+Si el clúster estuvo apagado, al volver Argo CD compara con Git y aplica directamente la **última** versión.
+
+### Application con dos orígenes
+
+Las Applications del monitoreo usan `sources` (plural): el chart se descarga del repositorio **oficial** de charts
+y los valores salen de **este** repositorio. `ref: values` le pone el alias `$values` a este repositorio para usar
+sus archivos con un chart externo.
+
+## Kustomize
+
+Herramienta integrada en `kubectl` y en Argo CD. En `monitoring/config/`, su `configMapGenerator` convierte el JSON
+del dashboard en un ConfigMap y `resources` incluye las alertas. Argo CD la usa automáticamente al encontrar un
+`kustomization.yaml`.
+
+Ver lo que generaría, sin aplicar:
+
+```bash
+kubectl kustomize monitoring/config
+```
+
+## Monitoreo
+
+| Pieza | Función |
+|---|---|
+| **Micrometer** (en pqr-service) | Mide peticiones HTTP, memoria de la JVM, etc., y las publica en `/q/metrics` |
+| **Prometheus** | Visita cada pod cada 15 s (modelo *pull*), lee `/q/metrics` y guarda las series de tiempo |
+| **Prometheus Operator** | Gestiona Prometheus con objetos de Kubernetes: `ServiceMonitor` (qué leer) y `PrometheusRule` (alertas) |
+| **Alertmanager** | Recibe las alertas de Prometheus, las agrupa y las envía (por ejemplo, por correo) |
+| **Grafana** | Dashboards sobre los datos de Prometheus |
+| **kube-state-metrics / node-exporter** | Métricas del estado de Kubernetes (réplicas, reinicios) y de los nodos |
+
+```
+pqr-service /q/metrics ◄── Prometheus (ServiceMonitor) ──► Grafana (dashboard)
+                                   │ PrometheusRule
+                                   ▼
+                            Alertmanager ──► correo (opcional)
+```
+
+### SLI, SLO y error budget
+
+| Término | Significado | En pqr-service |
+|---|---|---|
+| **SLI** (indicador) | Lo que se mide | % de respuestas sin 5xx; latencia p95 |
+| **SLO** (objetivo) | El valor que se promete | Disponibilidad ≥ 99 %; p95 < 500 ms (los mismos umbrales que k6 en el CI) |
+| **Error budget** | Cuánto se puede fallar sin incumplir el SLO | 1 % de las peticiones en 7 días (la retención de Prometheus) |
+
+Con el error budget agotado, se rechazan las promociones a prod que no sean correcciones.
+
+### Por qué el p95 se calcula en Prometheus
+
+pqr-service publica un **histograma** (buckets) de la latencia. Prometheus suma los buckets de todos los pods y
+calcula el percentil del servicio completo. Un percentil calculado dentro de cada pod no se puede combinar.
+
+### PromQL básico
+
+| Expresión | Significado |
+|---|---|
+| `{namespace="pqr-dev", uri="/pqr/{id}"}` | Filtro por etiquetas |
+| `rate(x[5m])` | Contador convertido a "por segundo", promediado en 5 minutos |
+| `sum by (namespace) (…)` | Suma de los pods, un resultado por ambiente |
+| `status=~"5.."` | Expresión regular: estados 500–599 |
+| `histogram_quantile(0.95, sum by (le) (rate(…_bucket[5m])))` | Percentil 95 desde el histograma |
